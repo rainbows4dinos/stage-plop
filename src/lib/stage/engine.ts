@@ -145,12 +145,11 @@ export class StageEngine {
     lastX: number;
     lastZ: number;
     moved: boolean;
-    fromEmpty: boolean;
   } | null = null;
   private rotDrag: { piece: Piece; last: number } | null = null;
   private pan: { start: THREE.Vector3 } | null = null;
   private orbit: { x: number; y: number } | null = null;
-  private pinch: { d: number; zoom: number } | null = null;
+  private pinch: { d: number; zoom: number; start: THREE.Vector3 | null } | null = null;
   private downAt: { x: number; y: number } | null = null;
 
   private raf = 0;
@@ -667,11 +666,11 @@ export class StageEngine {
 
   /* ---------- Pointer ---------- */
 
-  private setNdc(e: PointerEvent) {
+  private setNdc(e: { clientX: number; clientY: number }) {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   }
-  private floorPoint(e: PointerEvent, y = 0) {
+  private floorPoint(e: { clientX: number; clientY: number }, y = 0) {
     this.setNdc(e);
     this.raycaster.setFromCamera(this.ndc, this.camera);
     this.plane.constant = -y;
@@ -735,10 +734,10 @@ export class StageEngine {
     return [x, z];
   }
 
-  private beginDrag(p: Piece, e: PointerEvent, fromEmpty = false) {
+  private beginDrag(p: Piece, e: PointerEvent) {
     const at = this.floorPoint(e, p.base);
     if (!at) return;
-    this.drag = { piece: p, ox: p.x - at.x, oz: p.z - at.z, lastX: p.x, lastZ: p.z, moved: false, fromEmpty };
+    this.drag = { piece: p, ox: p.x - at.x, oz: p.z - at.z, lastX: p.x, lastZ: p.z, moved: false };
     p.drop = null;
     this.renderer.domElement.style.cursor = "grabbing";
   }
@@ -800,7 +799,9 @@ export class StageEngine {
         if (this.drag) this.endDrag();
         this.pan = this.orbit = null;
         const [a, b] = [...this.pointers.values()];
-        this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom };
+        // two fingers: pinch zooms, moving both pans (the floor under them stays put)
+        const start = this.floorPoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+        this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom, start };
         return;
       }
       if (this.pointers.size > 2) return;
@@ -820,11 +821,6 @@ export class StageEngine {
         canvas.style.cursor = "grabbing";
         return;
       }
-      if (e.pointerType !== "mouse" && this.selected && !this.readOnly) {
-        // Touch in Plot: drag on empty stage moves the selected piece, so a finger never hides it.
-        this.beginDrag(this.selected, e, true);
-        return;
-      }
       const at = this.floorPoint(e, 0);
       if (at) this.pan = { start: at };
     });
@@ -835,6 +831,19 @@ export class StageEngine {
         const [a, b] = [...this.pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         this.zoom = Math.max(0.35, Math.min(2.5, (this.pinch.zoom * this.pinch.d) / Math.max(1, d)));
+        if (this.pinch.start) {
+          this.updateCamera(true);
+          const at = this.floorPoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+          if (at) {
+            this.target.x = Math.max(-this.stageW, Math.min(this.stageW, this.target.x + this.pinch.start.x - at.x));
+            this.target.z = Math.max(
+              -this.stageD,
+              Math.min(this.stageD + 6, this.target.z + this.pinch.start.z - at.z),
+            );
+            this.cur.tx = this.target.x;
+            this.cur.tz = this.target.z;
+          }
+        }
         return;
       }
       if (this.drag) return this.moveDrag(e);
@@ -869,9 +878,7 @@ export class StageEngine {
       }
       const tap = !!this.downAt && Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) < 6;
       if (this.drag) {
-        const fromEmpty = this.drag.fromEmpty;
         this.endDrag();
-        if (fromEmpty && tap) this.select(null);
       } else if (this.pan || this.orbit) {
         this.pan = this.orbit = null;
         canvas.style.cursor = "";
