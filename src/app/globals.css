@@ -633,10 +633,52 @@
     background: var(--paper-50);
     padding: 10px 12px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     transform: rotate(-0.6deg);
     transition: left 180ms ease;
   }
+  .icon-btn {
+    flex: none;
+    width: var(--control-height);
+    height: var(--control-height);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ink-900);
+    background: var(--paper-50);
+    cursor: pointer;
+  }
+  .icon-btn-ghost {
+    border-color: transparent;
+  }
+  @media (hover: hover) {
+    .icon-btn:hover {
+      background: var(--ink-900);
+      color: var(--paper-50);
+    }
+  }
+  .touch-tip {
+    position: absolute;
+    z-index: 7;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%) rotate(-0.6deg);
+    width: min(300px, calc(100% - 24px));
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--ink-900);
+    background: var(--paper-50);
+    box-shadow: var(--shadow-hard);
+    font-size: 13px;
+  }
+  .touch-tip b {
+    font-weight: 600;
+  }
+  .touch-tip .btn {
+    justify-self: start;
+  }
+
   .inspector.beside-drawer {
     left: calc(min(360px, 100%) + 12px);
   }
@@ -718,6 +760,15 @@
     .hide-compact {
       display: none !important;
     }
+    /* the selected-gear bar: one slim row across the bottom of the stage */
+    .window .inspector {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: auto;
+      padding: 6px;
+      transform: none;
+    }
     .show-compact {
       display: revert;
     }
@@ -737,8 +788,14 @@
       line-height: 28px;
     }
     .stage-wrap {
-      height: 60svh;
+      height: 66svh;
       min-height: 340px;
+    }
+    .panel-inputs[data-collapsed="true"] .scroll {
+      display: none;
+    }
+    .panel-inputs[data-collapsed="true"] .panel-head {
+      border-bottom: 1px solid var(--ink-900);
     }
     /* Phones: a full-screen sheet. Its list scrolls on its own; the page behind doesn't. */
     .drawer {

@@ -63,7 +63,9 @@ export function ViewMenu({
           >
             Fit Stage to View
           </button>
-          <p className="m-0 text-xs text-muted">Pinch to zoom. In 3D, drag empty space to spin.</p>
+          <p className="m-0 text-xs text-muted">
+            Drag gear to move it. Drag the floor to pan, or spin in 3D. Two fingers zoom and pan.
+          </p>
         </div>
       )}
     </div>

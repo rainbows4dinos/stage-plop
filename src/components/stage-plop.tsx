@@ -37,10 +37,12 @@ import { PlotsMenu } from "./plots-menu";
 import { ShareMenu, type SaveStatus } from "./share-menu";
 import { StageSettings } from "./stage-settings";
 import { ViewMenu } from "./view-menu";
+import { IconClose, IconDuplicate, IconRotateLeft, IconRotateRight, IconTrash } from "./icons";
 
 // Plots live in this browser; shared ones also live online (see src/lib/share.ts).
 const AUTOSAVE_MS = 1200;
 const RIG_KEY = "stage-plop-rig";
+const TOUCH_TIP_KEY = "stage-plop-touch-tip-seen";
 const SETUPS_KEY = "stage-plop-setups";
 /** Before Your Rig there was a short Recent list; its ids seed the rig once. */
 const OLD_RECENT_KEY = "stage-plop-recent";
@@ -89,6 +91,9 @@ export function StagePlop() {
   const [rig, setRig] = useState<RigEntry[]>([]);
   const [setups, setSetups] = useState<Setup[]>([]);
   const [customForm, setCustomForm] = useState<CustomFormState>(null);
+  // Phones: the input list starts folded to its summary, so the stage gets the room.
+  const [listOpen, setListOpen] = useState(false);
+  const [touchTip, setTouchTip] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [local, setLocal] = useState<LocalState | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: "idle" });
@@ -142,6 +147,8 @@ export function StagePlop() {
       setPlot(initial);
       setLocal(startLocal);
       setReady(true);
+      // First visit on a touch screen: a one-time note on how fingers work here.
+      if (window.matchMedia("(pointer: coarse)").matches && !readJSON(TOUCH_TIP_KEY)) setTouchTip(true);
       // A shared plot may have changed online since this browser last saw it.
       const cur = currentOf(startLocal);
       if (cur.link) {
@@ -608,65 +615,114 @@ export function StagePlop() {
             ↻
           </button>
           {selected && selectedDef && (
-            <div className={`inspector${drawer ? " beside-drawer" : ""}`}>
-              <div className="flex items-baseline justify-between gap-2">
+            <div className={`inspector${drawer ? " beside-drawer" : ""}`} role="group" aria-label="Selected Gear">
+              <div className="hide-compact flex items-baseline justify-between gap-2">
                 <span className="font-display text-base leading-5 font-bold tracking-tight">{selectedDef.name}</span>
                 <span className="caption text-right">{selectedDef.note}</span>
               </div>
-              <input
-                className="field w-full"
-                aria-label="Label"
-                value={selected.label}
-                onChange={(e) => engineRef.current?.update(selected.id, { label: e.target.value })}
-                onBlur={(e) => {
-                  if (!e.target.value.trim()) engineRef.current?.update(selected.id, { label: selectedDef.base });
-                }}
-              />
-              {selected.custom && (
-                <div>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => {
-                      setCustomForm({ editId: selected.id, initial: selected.custom });
-                      setDrawer(true);
-                    }}
-                  >
-                    Edit Custom Piece
-                  </button>
-                </div>
-              )}
-              {selectedDef.handed && (
-                <label className="check w-fit">
-                  <input
-                    type="checkbox"
-                    checked={!!selected.lefty}
-                    onChange={(e) => engineRef.current?.setLefty(selected.id, e.target.checked)}
-                  />
-                  Left-Handed
-                </label>
-              )}
-              <div className="flex gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <input
+                  className="field min-w-0 flex-1"
+                  aria-label={`Label for ${selectedDef.name}`}
+                  value={selected.label}
+                  onChange={(e) => engineRef.current?.update(selected.id, { label: e.target.value })}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim()) engineRef.current?.update(selected.id, { label: selectedDef.base });
+                  }}
+                />
                 <button
-                  className="btn btn-sm"
+                  className="icon-btn"
                   aria-label="Rotate Left 45 Degrees"
+                  title="Rotate Left 45°"
                   onClick={() => engineRef.current?.rotateBy(selected.id, Math.PI / 4)}
                 >
-                  ↺ 45°
+                  <IconRotateLeft />
                 </button>
                 <button
-                  className="btn btn-sm"
+                  className="icon-btn"
                   aria-label="Rotate Right 45 Degrees"
+                  title="Rotate Right 45°"
                   onClick={() => engineRef.current?.rotateBy(selected.id, -Math.PI / 4)}
                 >
-                  ↻ 45°
+                  <IconRotateRight />
                 </button>
-                <button className="btn btn-sm" onClick={() => engineRef.current?.duplicate(selected.id)}>
-                  Duplicate
+                <button
+                  className="icon-btn"
+                  aria-label="Duplicate"
+                  title="Duplicate"
+                  onClick={() => engineRef.current?.duplicate(selected.id)}
+                >
+                  <IconDuplicate />
                 </button>
-                <button className="btn btn-sm" onClick={() => engineRef.current?.remove(selected.id)}>
-                  Remove
+                <button
+                  className="icon-btn"
+                  aria-label="Remove"
+                  title="Remove"
+                  onClick={() => engineRef.current?.remove(selected.id)}
+                >
+                  <IconTrash />
+                </button>
+                <button
+                  className="icon-btn icon-btn-ghost"
+                  aria-label="Done, Deselect"
+                  title="Done"
+                  onClick={() => engineRef.current?.select(null)}
+                >
+                  <IconClose />
                 </button>
               </div>
+              {(selected.custom || selectedDef.handed) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {selected.custom && (
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => {
+                        setCustomForm({ editId: selected.id, initial: selected.custom });
+                        setDrawer(true);
+                      }}
+                    >
+                      Edit Custom Piece
+                    </button>
+                  )}
+                  {selectedDef.handed && (
+                    <label className="check w-fit">
+                      <input
+                        type="checkbox"
+                        checked={!!selected.lefty}
+                        onChange={(e) => engineRef.current?.setLefty(selected.id, e.target.checked)}
+                      />
+                      Left-Handed
+                    </label>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          {touchTip && (
+            <div className="touch-tip" role="note" aria-label="How to Get Around">
+              <ul className="m-0 grid list-none gap-1 p-0">
+                <li>
+                  <b>Drag gear</b> to move it
+                </li>
+                <li>
+                  <b>Drag the floor</b> to pan, or spin it in 3D
+                </li>
+                <li>
+                  <b>Two fingers</b> to zoom and pan
+                </li>
+                <li>
+                  <b>Tap gear</b> for its options
+                </li>
+              </ul>
+              <button
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  setTouchTip(false);
+                  writeJSON(TOUCH_TIP_KEY, true);
+                }}
+              >
+                Got It
+              </button>
             </div>
           )}
           <GearDrawer
@@ -690,13 +746,20 @@ export function StagePlop() {
         </div>
       </main>
 
-      <aside className="panel panel-inputs" aria-label="Input List">
+      <aside className="panel panel-inputs" aria-label="Input List" data-collapsed={!listOpen}>
         <div className="panel-head">
           <h2 className="h2">Input List</h2>
           <span className="caption hide-mobile">Builds Itself</span>
-          <button className="btn btn-sm btn-primary show-mobile" onClick={copyInputs}>
-            Copy
-          </button>
+          <div className="show-mobile">
+            <div className="flex gap-1.5">
+              <button className="btn btn-sm" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+                {listOpen ? "Hide List" : "Show List"}
+              </button>
+              <button className="btn btn-sm btn-primary" onClick={copyInputs}>
+                Copy
+              </button>
+            </div>
+          </div>
         </div>
         <InputList items={plot.items} selectedId={selectedId} />
       </aside>
