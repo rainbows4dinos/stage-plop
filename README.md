@@ -2,24 +2,28 @@
 
 Stage plots that don't suck. Plop gear on a stage, move it around, and the input list builds itself. Part of the [Seeens](https://www.seeens.com) family.
 
-**Try it:** [stageplop.com](https://www.stageplop.com/)
+**Try it at [www.stageplop.com](https://www.stageplop.com/).** Free, no account needed.
 
-![Stage Plop in 3D view: a four-piece band's gear on a 16 × 12 ft stage, with the gear library on the left and the auto-built input list on the right](docs/screenshot.png)
+![Stage Plop on desktop in 3D view: a four-piece band's gear on a 16 × 12 ft stage, with the auto-built input list on the right](docs/screenshot.png)
 
-## What works now
+<img src="docs/screenshot-mobile.png" alt="Stage Plop on a phone in Plot view, with the input list collapsed below the stage" width="300">
 
-- Gear library with real footprints: kits and a riser, guitar and bass rigs, Pedaltrain boards, keys, vocal mics, wedges, DI boxes and power drops.
-- **Add Gear** (press `/`): search by name, brand or nickname ("fridge" finds the SVT), forgiving of typos. Arrow keys and Enter plop gear without closing, so you can add a whole backline in a row. Browsing by category is in the same drawer, which is a bottom sheet on phones.
+## What it does
+
+- **Gear library with real footprints:** kits and a riser, guitar and bass rigs, Pedaltrain boards, keys, vocal mics, wedges, DI boxes and power drops.
+- **Add Gear** (press `/`): search by name, brand or nickname ("fridge" finds the SVT), forgiving of typos. Arrow keys and Enter plop gear without closing, so you can add a whole backline in a row. Browse by category in the same drawer.
 - **Plot view** (default) for arranging: straight overhead, drag to move, drag the magenta dot to rotate (15° steps), alignment guides, a 6 in snap grid, arrow keys to nudge.
-- **3D view** for looking: drag empty space to orbit, or jump between four preset angles.
-- The input list, monitor mixes and power drops come from what's on the stage, in engineer order (drums, bass, guitar, keys, vocals). **Copy Input List** copies them as tab-separated text.
+- **3D view** for looking: drag the floor to orbit, or step between four preset angles.
+- **Selected gear** gets a small bar to rename it, rotate it 45° either way, duplicate it, delete it, flip a kit for a left-handed drummer, or edit a custom piece. ✕ (or Esc) deselects.
+- **The input list builds itself:** inputs, monitor mixes and power drops come from what's on the stage, in engineer order (drums, bass, guitar, keys, vocals). **Copy Input List** copies them as tab-separated text, ready for a spreadsheet.
 - **Generic pieces** in every category (Guitar Combo 1x12, Head on 4x10 Cab, Synth on a Table, Laptop on a Stand, Percussion Table, Instrument Mic…) for gear that isn't listed by name.
-- **Custom pieces** for anything else: name it, pick a shape, enter the size (in or cm) and inputs. Custom pieces save with the plot, can be edited and duplicated, and their inputs land in the input list.
-- **Your Rig:** everything you've plopped, custom pieces included, sits at the top of Add Gear, newest first. Your custom pieces also show up in search.
-- **Setups:** save the whole stage as a named setup (Full Backline, Acoustic Duo) and add it to any plot or replace the plot with it. A setup from a bigger stage squeezes to fit. Rig and setups save in the browser for now and move to the band with share links (#11).
-- Stage size, snap and Clear Stage live on the stage size tag.
-- **Your Plots:** keep several plots in this browser and switch between them.
-- **Share:** one click makes a **view link** (`/p/…`, look-only, for venues and engineers, with the input list and a Copy button) and an **edit link** (`/edit/…#k=…`) for the band. No account needed. Shared plots save online a moment after each change, and opening the edit link on another device brings the plot there. **Make a New Edit Link** turns off the old one if it leaks.
+- **Custom pieces** for anything else: name it, pick a shape, enter the size (in or cm) and inputs. Custom pieces save with the plot and their inputs land in the input list.
+- **Your Rig:** everything you've plopped, custom pieces included, sits at the top of Add Gear, newest first.
+- **Setups:** save the whole stage as a named setup (Full Backline, Acoustic Duo), then add it to any plot or replace the plot with it. A setup from a bigger stage squeezes to fit. Rig and setups are kept in this browser.
+- **Your Plots:** keep several plots and switch between them. Stage size, snap and Clear Stage live on the stage size tag.
+- **Share:** one click makes a **view link** (`/p/…`, look-only, for venues and engineers, with the input list and a Copy button) and an **edit link** (`/edit/…#k=…`) for the band. Shared plots save online a moment after each change, and the edit link opens the plot on any device. **Make a New Edit Link** turns off the old one if it leaks.
+- **Works on phones:** Add Gear is a full-screen sheet that drops you back on the stage after each plop. Drag gear to move it, drag the floor to pan (or spin in 3D), and use two fingers to zoom and pan. The input list stays folded under the stage until you need it, and Copy works without opening it.
+- **The plop:** every drop makes a sound. Turn it off under Sound.
 
 ## Next
 
