@@ -371,6 +371,33 @@
     border-bottom: 1px solid var(--ink-900);
   }
 
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+    margin: 0 -2px;
+    scrollbar-width: none;
+  }
+  .chip {
+    flex: none;
+    height: var(--control-height-sm);
+    padding: 0 10px;
+    border: 1px solid var(--ink-900);
+    background: var(--paper-50);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .chip:hover {
+      background: var(--ink-900);
+      color: var(--paper-50);
+    }
+  }
+
   .gear-option {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -713,18 +740,55 @@
       height: 60svh;
       min-height: 340px;
     }
+    /* Phones: a full-screen sheet. Its list scrolls on its own; the page behind doesn't. */
     .drawer {
       position: fixed;
-      top: auto;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      inset: 0;
       width: auto;
-      height: min(62svh, 560px);
+      height: 100dvh;
       border-right: 0;
-      border-top: 1.5px solid var(--ink-900);
-      box-shadow: 0 -6px 0 0 rgb(20 20 20 / 0.08);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
       z-index: 30;
+    }
+    .drawer .scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    body[data-drawer-open] {
+      overflow: hidden;
+    }
+    .drawer .gear-option {
+      min-height: 52px;
+      padding: 8px 10px;
+    }
+    /* the arrow-key highlight means nothing on touch; show the press instead */
+    @media (pointer: coarse) {
+      .drawer .gear-option[aria-selected="true"] {
+        background: transparent;
+        border-color: transparent;
+      }
+      .drawer .gear-option[aria-selected="true"] .plop {
+        background: var(--paper-50);
+        color: var(--ink-900);
+      }
+      .drawer .gear-option:active {
+        background: var(--paper-photo);
+        border-color: var(--ink-900);
+      }
+      .drawer .gear-option:active .plop {
+        background: var(--ink-900);
+        color: var(--paper-50);
+      }
+    }
+    .drawer .plop {
+      width: 36px;
+      height: 36px;
+    }
+    .drawer .rig-remove {
+      width: 40px;
+      height: 40px;
     }
     .drawer[data-open="false"] {
       transform: translateY(102%);

@@ -85,9 +85,12 @@ export function GearDrawer({
   const options = sections.flatMap((s) => s.options);
   const current = Math.min(active, Math.max(0, options.length - 1));
   const optionId = (i: number) => `${uid}-opt-${i}`;
+  const sectionId = (title: string) => `${uid}-sec-${title.replace(/\W+/g, "-")}`;
 
   useEffect(() => {
-    if (open && !customForm && tab === "gear") inputRef.current?.focus();
+    // Focus search for keyboard users only. On touch it would pop the keyboard over the list.
+    if (open && !customForm && tab === "gear" && window.matchMedia("(pointer: fine)").matches)
+      inputRef.current?.focus();
   }, [open, customForm, tab]);
 
   // Keep the highlighted option in view while arrowing through.
@@ -194,6 +197,27 @@ export function GearDrawer({
                   onKeyDown={onKeyDown}
                 />
                 <span className="caption max-[1000px]:hidden">↑↓ Choose · Enter Plops · Esc Closes</span>
+                {!query.trim() && (
+                  <div className="chips" role="group" aria-label="Jump to Category">
+                    {sections
+                      .filter((s) => s.options.length)
+                      .map((s) => (
+                        <button
+                          key={s.title}
+                          type="button"
+                          className="chip"
+                          tabIndex={t}
+                          onClick={() =>
+                            document
+                              .getElementById(sectionId(s.title))
+                              ?.scrollIntoView({ block: "start", behavior: "smooth" })
+                          }
+                        >
+                          {s.title}
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
               <div className="scroll" id={`${uid}-list`} role="listbox" aria-label="Gear">
                 {options.length === 0 && (
@@ -211,7 +235,13 @@ export function GearDrawer({
                 )}
                 {sections.map((s) =>
                   s.options.length ? (
-                    <section key={s.title} role="group" aria-label={s.title}>
+                    <section
+                      key={s.title}
+                      id={sectionId(s.title)}
+                      role="group"
+                      aria-label={s.title}
+                      className="scroll-mt-1"
+                    >
                       <div className="caption flex items-baseline justify-between px-4 pt-3 pb-1">
                         {s.title}
                         {s.title === "Your Rig" && <span>Newest First</span>}
