@@ -411,9 +411,6 @@
     background: var(--paper-photo);
     border-color: var(--ink-900);
   }
-  .gear-option:active {
-    transform: rotate(-1deg);
-  }
   .gear-option[aria-selected="true"] .plop {
     background: var(--ink-900);
     color: var(--paper-50);
@@ -635,7 +632,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
-    transform: rotate(-0.6deg);
     transition: left 180ms ease;
   }
   .icon-btn {
@@ -662,7 +658,7 @@
     z-index: 7;
     left: 50%;
     bottom: 16px;
-    transform: translateX(-50%) rotate(-0.6deg);
+    transform: translateX(-50%);
     width: min(300px, calc(100% - 24px));
     display: grid;
     gap: 10px;
@@ -725,7 +721,7 @@
     position: fixed;
     left: 50%;
     bottom: 24px;
-    transform: translateX(-50%) rotate(-1deg);
+    transform: translateX(-50%);
     background: var(--ink-900);
     color: var(--paper-50);
     padding: 8px 14px;
@@ -767,7 +763,6 @@
       bottom: 8px;
       width: auto;
       padding: 6px;
-      transform: none;
     }
     .show-compact {
       display: revert;
