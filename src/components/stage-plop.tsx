@@ -302,8 +302,19 @@ export function StagePlop() {
       return next;
     });
 
+  /** Phones: the sheet covers the stage, so close it and let them watch the gear land. */
+  const isSheet = () => window.matchMedia("(max-width: 1000px)").matches;
+  const landOnStage = (fn: () => void) => {
+    if (!isSheet()) return fn();
+    setDrawer(false);
+    setCustomForm(null);
+    document.querySelector(".stage-wrap")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // wait for the sheet to slide away so the drop is visible
+    window.setTimeout(fn, 220);
+  };
+
   const plop = (entry: RigEntry) => {
-    engineRef.current?.plop(entry.type, entry.custom);
+    landOnStage(() => engineRef.current?.plop(entry.type, entry.custom));
     updateRig((r) => addToRig(r, [entry]));
   };
 
@@ -330,7 +341,7 @@ export function StagePlop() {
     const engine = engineRef.current;
     if (!setup || !engine) return;
     const items = placeSetup(setup, plot.stage, replace ? [] : plot.items);
-    engine.addItems(items, replace);
+    landOnStage(() => engine.addItems(items, replace));
     updateRig((r) =>
       addToRig(
         r,
