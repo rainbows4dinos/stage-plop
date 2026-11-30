@@ -13,6 +13,7 @@ import {
   type ShapeJson,
   type TableTop,
 } from "@/lib/gear-schema";
+import { INPUT_USES, type InputUse } from "@/lib/input-defaults";
 
 // Each shape suggests a category and inputs until you pick your own.
 const SHAPES: {
@@ -124,7 +125,7 @@ export function CustomGearForm({
   );
   const [presetTouched, setPresetTouched] = useState(!!initial);
   const [rows, setRows] = useState<InputSpec[]>(
-    Array.isArray(initial?.inputs) ? initial.inputs : [{ name: "", source: "DI", stand: "None" }],
+    Array.isArray(initial?.inputs) ? initial.inputs.map(toSpec) : [{ name: "", use: "di" }],
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -149,12 +150,7 @@ export function CustomGearForm({
       name: name.trim(),
       cat,
       shape: toShape(kind, size.w, size.d, size.h, top),
-      inputs:
-        preset === "list"
-          ? rows
-              .map((r) => ({ name: r.name.trim(), source: r.source.trim(), stand: r.stand.trim() }))
-              .filter((r) => r.name)
-          : preset,
+      inputs: preset === "list" ? rows.map((r) => ({ name: r.name.trim(), use: r.use })).filter((r) => r.name) : preset,
     };
     const errors = validateCustom(custom);
     if (errors.length) {
@@ -255,17 +251,28 @@ export function CustomGearForm({
       {preset === "list" && (
         <div className="grid gap-2">
           {rows.map((r, i) => (
-            <div key={i} className="grid grid-cols-[1fr_5.5rem_5.5rem_auto] items-center gap-1.5">
-              {(["name", "source", "stand"] as const).map((k) => (
-                <input
-                  key={k}
-                  className="field w-full px-2"
-                  aria-label={`Input ${i + 1} ${k === "name" ? "Name" : k === "source" ? "Mic or DI" : "Stand"}`}
-                  placeholder={k === "name" ? "Theremin" : k === "source" ? "DI" : "None"}
-                  value={r[k]}
-                  onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))}
-                />
-              ))}
+            <div key={i} className="grid grid-cols-[1fr_9rem_auto] items-center gap-1.5">
+              <input
+                className="field w-full px-2"
+                aria-label={`Input ${i + 1} Name`}
+                placeholder="Theremin"
+                value={r.name}
+                onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+              />
+              <select
+                className="field w-full px-2"
+                aria-label={`Input ${i + 1} Kind`}
+                value={r.use}
+                onChange={(e) =>
+                  setRows((rs) => rs.map((x, j) => (j === i ? { ...x, use: e.target.value as InputUse } : x)))
+                }
+              >
+                {(Object.keys(INPUT_USES) as InputUse[]).map((u) => (
+                  <option key={u} value={u}>
+                    {INPUT_USES[u].label}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 className="btn btn-sm"
@@ -280,16 +287,21 @@ export function CustomGearForm({
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() => setRows((rs) => [...rs, { name: "", source: "DI", stand: "None" }])}
+              onClick={() => setRows((rs) => [...rs, { name: "", use: "di" }])}
             >
               Add Input
             </button>
           </div>
         </div>
       )}
+      {preset !== "none" && (
+        <p className="m-0 text-xs text-muted">Change mics and stands on the input list once it&apos;s plopped.</p>
+      )}
       {preset !== "list" && preset !== "none" && (
         <p className="m-0 text-xs text-muted">
-          {INPUT_PRESETS[preset].map((i) => `${i.name.replace("{L}", name.trim() || "Name")} (${i.source})`).join(", ")}
+          {INPUT_PRESETS[preset]
+            .map((i) => `${i.name.replace("{L}", name.trim() || "Name")} (${INPUT_USES[i.use].source})`)
+            .join(", ")}
         </p>
       )}
 
@@ -329,12 +341,18 @@ export function CustomGearForm({
   );
 }
 
+/** Older custom pieces named a mic; the form only asks what kind of input it is. */
+function toSpec(i: InputSpec | { name: string; source: string; stand: string }): InputSpec {
+  if ("use" in i) return i;
+  return { name: i.name, use: i.source === "DI" ? "di" : i.source === "SM58" ? "vocal" : "amp" };
+}
+
 /** Turn a validator message into something a person can act on. */
 function friendly(msg: string): string {
   if (/name is required/.test(msg)) return "Give it a name.";
   if (/name is longer/.test(msg)) return "Keep the name under 60 characters.";
   if (/shape\.\w+ must be a size/.test(msg)) return "Fill in every size with a number above zero.";
-  if (/inputs\[\d+\]/.test(msg)) return "Each input needs a name, a mic or DI, and a stand.";
+  if (/inputs\[\d+\]/.test(msg)) return "Give each input a name.";
   if (/more than 32 inputs/.test(msg)) return "That's more than 32 inputs. Split it into a few pieces.";
   return "Something's off with this piece. Check the fields and try again.";
 }

@@ -9,7 +9,7 @@ import pedalboards from "../data/gear/pedalboards.json" with { type: "json" };
 import vocalsMonitors from "../data/gear/vocals-monitors.json" with { type: "json" };
 import {
   CATEGORIES,
-  INPUT_PRESETS,
+  channelsFor,
   duplicateIds,
   validateCustom,
   validateGearFile,
@@ -17,11 +17,12 @@ import {
   type GearCategory,
   type GearFileJson,
   type GearJson,
-  type InputSpec,
   type ShapeJson,
 } from "./gear-schema.ts";
+import type { Channel } from "./input-defaults.ts";
 
 export type { CustomGear, GearCategory, InputSpec } from "./gear-schema.ts";
+export type { Channel } from "./input-defaults.ts";
 
 export const IN = (inches: number) => inches / 12;
 
@@ -51,7 +52,8 @@ export type GearDef = {
   monitor?: boolean;
   power?: boolean;
   build: BuildSpec;
-  inputs: InputSpec[];
+  /** The channels it starts with, mics and stands filled in from the defaults. */
+  inputs: Channel[];
   /** Made by someone on this plot, not from the catalog. */
   custom?: boolean;
 };
@@ -63,7 +65,7 @@ export function toBuildSpec(s: ShapeJson): BuildSpec {
   return ft as BuildSpec;
 }
 
-function toDef(g: GearJson, cat: GearCategory): GearDef {
+function toDef(g: Omit<GearJson, "inputs"> & { inputs: CustomGear["inputs"] }, cat: GearCategory): GearDef {
   return {
     id: g.id,
     cat,
@@ -78,7 +80,7 @@ function toDef(g: GearJson, cat: GearCategory): GearDef {
     monitor: g.monitor,
     power: g.power,
     build: toBuildSpec(g.shape),
-    inputs: typeof g.inputs === "string" ? INPUT_PRESETS[g.inputs] : g.inputs,
+    inputs: channelsFor(g.inputs),
   };
 }
 

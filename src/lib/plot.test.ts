@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GEAR } from "./gear.ts";
-import { EXAMPLE_PLOT, computeInputs, inputListText, nextLabel, parsePlot, type PlotItem } from "./plot.ts";
+import {
+  EXAMPLE_PLOT,
+  channelsOf,
+  computeInputs,
+  inputListText,
+  nextLabel,
+  parsePlot,
+  sameAsDefault,
+  type PlotItem,
+} from "./plot.ts";
 
 const item = (id: number, type: string, label: string): PlotItem => ({ id, type, label, x: 0, z: 0, rot: 0 });
 
@@ -88,4 +97,32 @@ test("custom pieces with bad data are dropped on load", () => {
   });
   assert.equal(p?.items.length, 1);
   assert.equal(p?.items[0].custom?.inputs.length, 1);
+});
+
+test("edited channels replace the gear's defaults and survive a save and load", () => {
+  const amp = { ...item(1, "twin", "Guitar 1"), inputs: [{ name: "{L} Top", source: "e906", stand: "Short Boom" }] };
+  const rows = computeInputs([amp]);
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.source, r.idx]),
+    [["Guitar 1 Top", "e906", 0]],
+  );
+  assert.match(inputListText({ band: "B", stage: { w: 16, d: 12 }, items: [amp] }), /Guitar 1 Top\te906/);
+  const back = parsePlot(JSON.parse(JSON.stringify({ band: "B", stage: { w: 16, d: 12 }, items: [amp] })));
+  assert.deepEqual(back?.items[0].inputs, amp.inputs);
+});
+
+test("a piece can have every channel removed", () => {
+  assert.equal(computeInputs([{ ...item(1, "kit4", "Drums"), inputs: [] }]).length, 0);
+});
+
+test("edits that match the defaults aren't kept", () => {
+  const kit = item(1, "kit4", "Drums");
+  assert.equal(sameAsDefault(kit, channelsOf(kit)), true);
+  assert.equal(sameAsDefault(kit, channelsOf(kit).slice(1)), false);
+});
+
+test("edited channels are trimmed on load", () => {
+  const raw = { ...item(1, "twin", "Guitar 1"), inputs: [{ name: "x".repeat(99), source: 4 }, null, "nope"] };
+  const back = parsePlot({ band: "", stage: { w: 16, d: 12 }, items: [raw] });
+  assert.deepEqual(back?.items[0].inputs, [{ name: "x".repeat(40), source: "", stand: "" }]);
 });

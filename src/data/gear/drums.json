@@ -17,48 +17,39 @@
       "inputs": [
         {
           "name": "Kick In",
-          "source": "Beta 91A",
-          "stand": "None"
+          "use": "kick-in"
         },
         {
           "name": "Kick Out",
-          "source": "Beta 52A",
-          "stand": "Short Boom"
+          "use": "kick-out"
         },
         {
           "name": "Snare Top",
-          "source": "SM57",
-          "stand": "Short Boom"
+          "use": "snare"
         },
         {
           "name": "Snare Bottom",
-          "source": "SM57",
-          "stand": "Short Boom"
+          "use": "snare"
         },
         {
           "name": "Hi-Hat",
-          "source": "SM81",
-          "stand": "Short Boom"
+          "use": "hat"
         },
         {
           "name": "Rack Tom",
-          "source": "e604",
-          "stand": "Clip"
+          "use": "tom"
         },
         {
           "name": "Floor Tom",
-          "source": "e604",
-          "stand": "Clip"
+          "use": "tom"
         },
         {
           "name": "OH L",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         },
         {
           "name": "OH R",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         }
       ]
     },
@@ -78,53 +69,43 @@
       "inputs": [
         {
           "name": "Kick In",
-          "source": "Beta 91A",
-          "stand": "None"
+          "use": "kick-in"
         },
         {
           "name": "Kick Out",
-          "source": "Beta 52A",
-          "stand": "Short Boom"
+          "use": "kick-out"
         },
         {
           "name": "Snare Top",
-          "source": "SM57",
-          "stand": "Short Boom"
+          "use": "snare"
         },
         {
           "name": "Snare Bottom",
-          "source": "SM57",
-          "stand": "Short Boom"
+          "use": "snare"
         },
         {
           "name": "Hi-Hat",
-          "source": "SM81",
-          "stand": "Short Boom"
+          "use": "hat"
         },
         {
           "name": "Rack Tom 1",
-          "source": "e604",
-          "stand": "Clip"
+          "use": "tom"
         },
         {
           "name": "Rack Tom 2",
-          "source": "e604",
-          "stand": "Clip"
+          "use": "tom"
         },
         {
           "name": "Floor Tom",
-          "source": "e604",
-          "stand": "Clip"
+          "use": "tom"
         },
         {
           "name": "OH L",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         },
         {
           "name": "OH R",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         }
       ]
     },
@@ -144,23 +125,19 @@
       "inputs": [
         {
           "name": "Kick",
-          "source": "Beta 52A",
-          "stand": "Short Boom"
+          "use": "kick-out"
         },
         {
           "name": "Snare",
-          "source": "SM57",
-          "stand": "Short Boom"
+          "use": "snare"
         },
         {
           "name": "OH L",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         },
         {
           "name": "OH R",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         }
       ]
     },
@@ -196,13 +173,11 @@
       "inputs": [
         {
           "name": "{L} L",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         },
         {
           "name": "{L} R",
-          "source": "KM184",
-          "stand": "Tall Boom"
+          "use": "overhead"
         }
       ]
     }

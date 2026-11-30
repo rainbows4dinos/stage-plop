@@ -1,7 +1,8 @@
 // A plot is plain data: the stage, the gear on it, and the band's name.
 // Everything else (input list, monitor mixes, power) is derived from it.
-import { GEAR, INPUT_ORDER, defOf, type CustomGear, type GearDef } from "./gear.ts";
+import { GEAR, INPUT_ORDER, defOf, type Channel, type CustomGear, type GearDef } from "./gear.ts";
 import { validateCustom } from "./gear-schema.ts";
+import { MAX_CHANNELS_PER_PIECE, MAX_CHANNEL_TEXT } from "./input-defaults.ts";
 
 export type PlotItem = {
   id: number;
@@ -16,6 +17,11 @@ export type PlotItem = {
   lefty?: boolean;
   /** Set when type is "custom": the piece's own definition. */
   custom?: CustomGear;
+  /**
+   * Set once the band edits this piece's channels on the input list: the
+   * whole list, replacing the gear's defaults. `{L}` in a name is the label.
+   */
+  inputs?: Channel[];
 };
 
 export type Plot = {
@@ -24,7 +30,39 @@ export type Plot = {
   items: PlotItem[];
 };
 
-export type InputRow = { ch: number; itemId: number; name: string; source: string; stand: string };
+export type InputRow = {
+  ch: number;
+  itemId: number;
+  /** This channel's place in its piece's list, for edits. */
+  idx: number;
+  name: string;
+  source: string;
+  stand: string;
+};
+
+/** A piece's channels as the band has them: their edits, or the gear's defaults. */
+export function channelsOf(item: Pick<PlotItem, "type" | "custom" | "inputs">): Channel[] {
+  return item.inputs ?? defOf(item)?.inputs ?? [];
+}
+
+/** True when the edits match the defaults, so they don't need keeping. */
+export function sameAsDefault(item: Pick<PlotItem, "type" | "custom">, chans: Channel[]): boolean {
+  const def = defOf(item)?.inputs ?? [];
+  return (
+    def.length === chans.length &&
+    def.every((d, i) => d.name === chans[i].name && d.source === chans[i].source && d.stand === chans[i].stand)
+  );
+}
+
+/** Keeps edited channels to sane sizes; anything else is dropped. */
+export function cleanChannels(value: unknown): Channel[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const txt = (v: unknown) => (typeof v === "string" ? v.slice(0, MAX_CHANNEL_TEXT) : "");
+  return value
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+    .slice(0, MAX_CHANNELS_PER_PIECE)
+    .map((c) => ({ name: txt(c.name), source: txt(c.source), stand: txt(c.stand) }));
+}
 
 export const STAGE_PRESETS = [
   { id: "12x8", label: "Basement, 12 × 8 ft", w: 12, d: 8 },
@@ -55,10 +93,11 @@ export function computeInputs(items: PlotItem[]): InputRow[] {
   });
   const rows: InputRow[] = [];
   for (const it of order) {
-    for (const inp of defOf(it)!.inputs) {
+    for (const [idx, inp] of channelsOf(it).entries()) {
       rows.push({
         ch: rows.length + 1,
         itemId: it.id,
+        idx,
         name: inp.name.replace("{L}", it.label),
         source: inp.source,
         stand: inp.stand,
@@ -132,6 +171,7 @@ export function parsePlot(value: unknown): Plot | null {
       raw.type === "custom" && validateCustom(raw.custom).length === 0 ? (raw.custom as CustomGear) : undefined;
     const def = raw.type === "custom" ? (custom ? defOf({ type: "custom", custom }) : undefined) : GEAR[raw.type];
     if (!def) continue;
+    const inputs = cleanChannels(raw.inputs);
     items.push({
       id: id++,
       type: raw.type,
@@ -141,6 +181,7 @@ export function parsePlot(value: unknown): Plot | null {
       rot: Number(raw.rot) || 0,
       ...(raw.lefty === true && def.handed ? { lefty: true } : {}),
       ...(custom ? { custom } : {}),
+      ...(inputs ? { inputs } : {}),
     });
   }
   return { band: typeof v.band === "string" ? v.band : "", stage, items };
