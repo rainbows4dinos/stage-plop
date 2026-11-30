@@ -60,9 +60,8 @@ test("gear files say what a channel is for, not which mic", () => {
   );
   assert.match(check({ ...good, inputs: [{ name: "Gtr", use: "tuba" }] }).join(), /use must be one of/);
   assert.deepEqual(check({ ...good, inputs: [{ name: "Gtr", use: "amp" }] }), []);
-  // mics and stands come from the defaults
-  assert.deepEqual(GEAR.kit4.inputs[0], { name: "Kick In", source: "Beta 91A", stand: "None" });
-  assert.deepEqual(GEAR.svt.inputs[1], { name: "{L} Mic", source: "RE20", stand: "Short Boom" });
+  assert.deepEqual(GEAR.kit4.inputs[0], { name: "Kick In", use: "kick-in" });
+  assert.deepEqual(GEAR.svt.inputs[1], { name: "{L} Mic", use: "bass-amp" });
 });
 
 test("older custom pieces keep the mic and stand they named", () => {

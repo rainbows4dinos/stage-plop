@@ -764,6 +764,8 @@ export function StagePlop() {
         <InputList
           items={plot.items}
           selectedId={selectedId}
+          mics={plot.mics}
+          onMics={(mics) => setPlot((p) => ({ ...p, mics }))}
           onInputs={(id, inputs) => engineRef.current?.setInputs(id, inputs)}
           onSelect={(id) => engineRef.current?.select(id)}
         />

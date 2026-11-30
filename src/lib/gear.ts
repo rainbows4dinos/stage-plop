@@ -19,10 +19,10 @@ import {
   type GearJson,
   type ShapeJson,
 } from "./gear-schema.ts";
-import type { Channel } from "./input-defaults.ts";
+import type { ChannelSpec } from "./input-defaults.ts";
 
 export type { CustomGear, GearCategory, InputSpec } from "./gear-schema.ts";
-export type { Channel } from "./input-defaults.ts";
+export type { Channel, ChannelSpec } from "./input-defaults.ts";
 
 export const IN = (inches: number) => inches / 12;
 
@@ -52,8 +52,8 @@ export type GearDef = {
   monitor?: boolean;
   power?: boolean;
   build: BuildSpec;
-  /** The channels it starts with, mics and stands filled in from the defaults. */
-  inputs: Channel[];
+  /** The channels it starts with. Mics and stands fill in from the plot's mic brand. */
+  inputs: ChannelSpec[];
   /** Made by someone on this plot, not from the catalog. */
   custom?: boolean;
 };

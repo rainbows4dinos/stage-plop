@@ -145,7 +145,7 @@ export function PlotViewer({ plot, updatedAt }: { plot: Plot; updatedAt: string 
             By Seeens
           </a>
         </div>
-        <InputList items={plot.items} selectedId={selectedId} />
+        <InputList items={plot.items} selectedId={selectedId} mics={plot.mics} />
       </aside>
     </div>
   );

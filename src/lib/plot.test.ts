@@ -126,3 +126,38 @@ test("edited channels are trimmed on load", () => {
   const back = parsePlot({ band: "", stage: { w: 16, d: 12 }, items: [raw] });
   assert.deepEqual(back?.items[0].inputs, [{ name: "x".repeat(40), source: "", stand: "" }]);
 });
+
+test("the mic brand fills in every default mic", () => {
+  const items = [item(1, "kit4", "Drums"), item(2, "vox", "Vox 1"), item(3, "svt", "Bass")];
+  const mic = (brand?: "shure" | "audix" | "house") =>
+    Object.fromEntries(computeInputs(items, brand).map((r) => [r.name, r.source]));
+  assert.equal(mic()["Kick In"], "Beta 91A");
+  assert.equal(mic("audix")["Kick In"], "D6");
+  assert.equal(mic("audix")["Floor Tom"], "D4");
+  assert.equal(mic("audix")["Vox 1"], "OM5");
+  assert.equal(mic("house")["Snare Top"], "House");
+  // DIs stay DIs whatever the brand
+  assert.equal(mic("house")["Bass DI"], "DI");
+});
+
+test("a mic picked by hand stays put when the brand changes", () => {
+  const kit = { ...item(1, "kit4", "Drums"), inputs: channelsOf(item(1, "kit4", "Drums")).map((c) => ({ ...c })) };
+  kit.inputs[2].source = "e604";
+  const rows = (brand: "shure" | "audix") => computeInputs([kit], brand);
+  assert.equal(rows("audix")[2].source, "e604");
+  assert.equal(rows("audix")[0].source, "D6");
+  assert.equal(rows("shure")[0].source, "Beta 91A");
+});
+
+test("the mic brand survives a save and load; Shure is the default", () => {
+  const plot = { band: "B", stage: { w: 16, d: 12 }, items: [], mics: "audix" };
+  assert.equal(parsePlot(plot)?.mics, "audix");
+  assert.equal(parsePlot({ ...plot, mics: "shure" })?.mics, undefined);
+  assert.equal(parsePlot({ ...plot, mics: "akg" })?.mics, undefined);
+});
+
+test("channels edited before mic brands keep their mics", () => {
+  const raw = { ...item(1, "twin", "Guitar 1"), inputs: [{ name: "{L}", source: "e906", stand: "Short Boom" }] };
+  const back = parsePlot({ band: "", stage: { w: 16, d: 12 }, items: [raw] });
+  assert.equal(computeInputs(back!.items, "audix")[0].source, "e906");
+});
