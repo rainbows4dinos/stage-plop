@@ -41,7 +41,7 @@
         },
         {
           "name": "Floor Tom",
-          "use": "tom"
+          "use": "floor-tom"
         },
         {
           "name": "OH L",
@@ -97,7 +97,7 @@
         },
         {
           "name": "Floor Tom",
-          "use": "tom"
+          "use": "floor-tom"
         },
         {
           "name": "OH L",

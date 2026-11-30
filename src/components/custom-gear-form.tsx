@@ -300,7 +300,7 @@ export function CustomGearForm({
       {preset !== "list" && preset !== "none" && (
         <p className="m-0 text-xs text-muted">
           {INPUT_PRESETS[preset]
-            .map((i) => `${i.name.replace("{L}", name.trim() || "Name")} (${INPUT_USES[i.use].source})`)
+            .map((i) => `${i.name.replace("{L}", name.trim() || "Name")} (${INPUT_USES[i.use].label})`)
             .join(", ")}
         </p>
       )}

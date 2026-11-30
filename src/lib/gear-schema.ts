@@ -4,17 +4,17 @@
 export type GearCategory = "Drums" | "Guitar" | "Bass" | "Pedalboards" | "Keys" | "Vocals & Monitors";
 export const CATEGORIES: GearCategory[] = ["Drums", "Guitar", "Bass", "Pedalboards", "Keys", "Vocals & Monitors"];
 
-import { INPUT_USES, isInputUse, type Channel, type InputUse } from "./input-defaults.ts";
+import { INPUT_USES, isInputUse, type ChannelSpec, type InputUse } from "./input-defaults.ts";
 
 /**
- * One channel a piece needs, by what it's for. The mic and stand come from
- * INPUT_USES and can be changed per plot on the input list. `{L}` in a name
+ * One channel a piece needs, by what it's for. The mic comes from the plot's
+ * mic brand and the stand from INPUT_USES; both can be changed on the input list. `{L}` in a name
  * is replaced with the piece's label.
  */
 export type InputSpec = { name: string; use: InputUse };
 
 /** Older custom pieces named their own mic and stand. Still read, never written. */
-type LegacyInputSpec = Channel;
+type LegacyInputSpec = { name: string; source: string; stand: string };
 
 /** Shorthand for the common input setups, so most entries don't list channels. */
 export const INPUT_PRESETS = {
@@ -34,12 +34,10 @@ export const INPUT_PRESETS = {
 export type InputPreset = keyof typeof INPUT_PRESETS;
 
 /** The channels a piece starts with on a plot. */
-export function channelsFor(inputs: InputPreset | (InputSpec | LegacyInputSpec)[]): Channel[] {
+export function channelsFor(inputs: InputPreset | (InputSpec | LegacyInputSpec)[]): ChannelSpec[] {
   const list: (InputSpec | LegacyInputSpec)[] = typeof inputs === "string" ? INPUT_PRESETS[inputs] : inputs;
   return list.map((i) =>
-    "use" in i
-      ? { name: i.name, source: INPUT_USES[i.use].source, stand: INPUT_USES[i.use].stand }
-      : { name: i.name, source: i.source, stand: i.stand },
+    "use" in i ? { name: i.name, use: i.use } : { name: i.name, source: i.source, stand: i.stand },
   );
 }
 

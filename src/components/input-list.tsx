@@ -1,35 +1,58 @@
-import { useId } from "react";
-import { MIC_SUGGESTIONS, STAND_SUGGESTIONS, type Channel } from "@/lib/input-defaults";
+import { useState } from "react";
+import {
+  ALL_MICS,
+  DEFAULT_MIC_BRAND,
+  MIC_BRANDS,
+  MIC_CHOICES,
+  STAND_CHOICES,
+  defaultSource,
+  defaultStand,
+  type ChannelSpec,
+  type MicBrand,
+  type MicGroup,
+} from "@/lib/input-defaults";
 import { channelsOf, computeInputs, monitorsOf, powerOf, sameAsDefault, type PlotItem } from "@/lib/plot";
 
 type Props = {
   items: PlotItem[];
   selectedId: number | null;
+  mics?: MicBrand;
   /** Leave out for a look-only list (view links). */
-  onInputs?: (itemId: number, inputs: Channel[] | undefined) => void;
+  onInputs?: (itemId: number, inputs: ChannelSpec[] | undefined) => void;
+  onMics?: (mics: MicBrand) => void;
   onSelect?: (itemId: number) => void;
 };
 
-export function InputList({ items, selectedId, onInputs, onSelect }: Props) {
-  const rows = computeInputs(items);
+const STANDS: MicGroup[] = [{ label: "", mics: STAND_CHOICES }];
+
+export function InputList({ items, selectedId, mics = DEFAULT_MIC_BRAND, onInputs, onMics, onSelect }: Props) {
+  const rows = computeInputs(items, mics);
   const mons = monitorsOf(items);
   const pow = powerOf(items);
   const di = rows.filter((r) => isDI(r.source)).length;
-  const listId = useId();
   const editable = !!onInputs;
   const selected = items.find((i) => i.id === selectedId);
 
   /** Save a piece's channels, dropping the edits once they match the defaults again. */
-  const save = (item: PlotItem, chans: Channel[]) =>
+  const save = (item: PlotItem, chans: ChannelSpec[]) =>
     onInputs?.(item.id, sameAsDefault(item, chans) ? undefined : chans);
 
-  const edit = (itemId: number, idx: number, key: keyof Channel, value: string) => {
+  const edit = (itemId: number, idx: number, key: "name" | "source" | "stand", value: string) => {
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
     const chans = channelsOf(item).map((c) => ({ ...c }));
-    // a name that starts with the label keeps following it if the piece is renamed
-    if (key === "name" && item.label && value.startsWith(item.label)) value = "{L}" + value.slice(item.label.length);
-    chans[idx][key] = value;
+    const c = chans[idx];
+    if (key === "name") {
+      // a name that starts with the label keeps following it if the piece is renamed
+      c.name = item.label && value.startsWith(item.label) ? "{L}" + value.slice(item.label.length) : value;
+    } else if (key === "source") {
+      // picking the default again lets the channel follow the mic brand
+      if (c.use && value === defaultSource(c.use, mics)) delete c.source;
+      else c.source = value;
+    } else {
+      if (c.use && value === defaultStand(c.use)) delete c.stand;
+      else c.stand = value;
+    }
     save(item, chans);
   };
 
@@ -44,19 +67,30 @@ export function InputList({ items, selectedId, onInputs, onSelect }: Props) {
 
   const addRow = (item: PlotItem) => {
     const chans = channelsOf(item);
-    save(item, [
-      ...chans,
-      { name: chans.length ? `{L} ${chans.length + 1}` : "{L}", source: "SM57", stand: "Short Boom" },
-    ]);
+    save(item, [...chans, { name: chans.length ? `{L} ${chans.length + 1}` : "{L}", use: "amp" }]);
   };
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5 border-b border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-3">
         <span className="tag tag-ink">{rows.length} Inputs</span>
         <span className="tag tag-cyan">{di} DI</span>
         <span className="tag tag-yellow">{mons.length} Mixes</span>
         <span className="tag">{pow.length} Power</span>
+        {onMics ? (
+          <label className="mics-pick">
+            <span className="caption">Mics</span>
+            <select className="field" value={mics} onChange={(e) => onMics(e.target.value as MicBrand)}>
+              {MIC_BRANDS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          mics === "house" && <span className="tag">Venue&apos;s Mics</span>
+        )}
       </div>
       <div className="scroll">
         {rows.length === 0 && !editable ? (
@@ -99,25 +133,21 @@ export function InputList({ items, selectedId, onInputs, onSelect }: Props) {
                         />
                       </td>
                       <td>
-                        <input
-                          className={`cell cell-mic${isDI(r.source) ? " cell-di" : ""}`}
-                          size={1}
-                          aria-label={`Channel ${r.ch} Mic or DI`}
-                          list={`${listId}-mics`}
+                        <PickCell
+                          label={`Channel ${r.ch} Mic or DI`}
                           value={r.source}
-                          maxLength={40}
-                          onChange={(e) => edit(r.itemId, r.idx, "source", e.target.value)}
+                          groups={r.use ? MIC_CHOICES[r.use] : ALL_MICS}
+                          className={isDI(r.source) ? "cell-di" : undefined}
+                          onChange={(v) => edit(r.itemId, r.idx, "source", v)}
                         />
                       </td>
                       <td>
-                        <input
-                          className="cell cell-stand"
-                          size={1}
-                          aria-label={`Channel ${r.ch} Stand`}
-                          list={`${listId}-stands`}
+                        <PickCell
+                          label={`Channel ${r.ch} Stand`}
                           value={r.stand}
-                          maxLength={40}
-                          onChange={(e) => edit(r.itemId, r.idx, "stand", e.target.value)}
+                          groups={STANDS}
+                          className="cell-stand"
+                          onChange={(v) => edit(r.itemId, r.idx, "stand", v)}
                         />
                       </td>
                       <td className="row-x">
@@ -161,16 +191,6 @@ export function InputList({ items, selectedId, onInputs, onSelect }: Props) {
             )}
           </div>
         )}
-        <datalist id={`${listId}-mics`}>
-          {MIC_SUGGESTIONS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-        <datalist id={`${listId}-stands`}>
-          {STAND_SUGGESTIONS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
         <h2 className="h2 px-4 pt-4 pb-2">Monitors</h2>
         <ul className="m-0 grid list-none gap-1.5 px-4 pb-4">
           {mons.length ? (
@@ -202,4 +222,71 @@ export function InputList({ items, selectedId, onInputs, onSelect }: Props) {
   );
 }
 
-const isDI = (s: string) => /^di$/i.test(s.trim());
+const isDI = (s: string) => /^(stereo )?di$/i.test(s.trim());
+
+const OTHER = "__other__";
+
+/**
+ * A choice from a short list, grouped by brand, that reads as plain text in
+ * the table. "Other…" turns it into a text field for anything not listed.
+ */
+function PickCell({
+  label,
+  value,
+  groups,
+  className,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  groups: MicGroup[];
+  className?: string;
+  onChange: (value: string) => void;
+}) {
+  const [typing, setTyping] = useState(false);
+  const listed = groups.some((g) => g.mics.includes(value));
+  if (typing)
+    return (
+      <input
+        className={`cell ${className ?? ""}`}
+        size={1}
+        aria-label={label}
+        autoFocus
+        maxLength={40}
+        defaultValue={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => setTyping(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+        }}
+      />
+    );
+  return (
+    <select
+      className={`cell cell-pick ${className ?? ""}`}
+      aria-label={label}
+      value={value}
+      onChange={(e) => (e.target.value === OTHER ? setTyping(true) : onChange(e.target.value))}
+    >
+      {!listed && <option value={value}>{value || "—"}</option>}
+      {groups.map((g) =>
+        g.label ? (
+          <optgroup key={g.label} label={g.label}>
+            {g.mics.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </optgroup>
+        ) : (
+          g.mics.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))
+        ),
+      )}
+      <option value={OTHER}>Other…</option>
+    </select>
+  );
+}

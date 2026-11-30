@@ -717,6 +717,9 @@
     background: color-mix(in srgb, var(--plate-magenta) 18%, var(--paper-50));
   }
   /* Editable input list: cells read as plain text until you point at them. */
+  .data-table-edit {
+    table-layout: fixed;
+  }
   .data-table-edit td {
     padding: 2px;
   }
@@ -733,9 +736,30 @@
     padding: 4px;
     border-radius: 0;
   }
-  /* suggestions still show while typing; the arrow just takes room */
-  .data-table .cell::-webkit-calendar-picker-indicator {
-    display: none !important;
+  .data-table .cell-pick {
+    appearance: none;
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  .data-table .cell-pick:hover,
+  .data-table .cell-pick:focus {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141414' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    background-size: 10px 6px;
+  }
+  .mics-pick {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mics-pick .field {
+    height: 28px;
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 26px;
+    background-position: right 8px center;
   }
   .data-table .cell:hover {
     border-color: var(--ground-300);
@@ -757,8 +781,13 @@
   }
   .data-table .cell-di:not(:focus) {
     width: calc(2ch + 10px);
-    background: var(--plate-cyan);
+    max-width: 100%;
+    background-color: var(--plate-cyan);
     border-color: var(--plate-cyan);
+    @supports (field-sizing: content) {
+      width: auto;
+      field-sizing: content;
+    }
   }
   .data-table .row-x {
     width: 28px;

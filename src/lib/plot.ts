@@ -1,8 +1,18 @@
 // A plot is plain data: the stage, the gear on it, and the band's name.
 // Everything else (input list, monitor mixes, power) is derived from it.
-import { GEAR, INPUT_ORDER, defOf, type Channel, type CustomGear, type GearDef } from "./gear.ts";
+import { GEAR, INPUT_ORDER, defOf, type CustomGear, type GearDef } from "./gear.ts";
 import { validateCustom } from "./gear-schema.ts";
-import { MAX_CHANNELS_PER_PIECE, MAX_CHANNEL_TEXT } from "./input-defaults.ts";
+import {
+  DEFAULT_MIC_BRAND,
+  MAX_CHANNELS_PER_PIECE,
+  MAX_CHANNEL_TEXT,
+  isInputUse,
+  isMicBrand,
+  resolveChannel,
+  type ChannelSpec,
+  type InputUse,
+  type MicBrand,
+} from "./input-defaults.ts";
 
 export type PlotItem = {
   id: number;
@@ -19,15 +29,18 @@ export type PlotItem = {
   custom?: CustomGear;
   /**
    * Set once the band edits this piece's channels on the input list: the
-   * whole list, replacing the gear's defaults. `{L}` in a name is the label.
+   * whole list, replacing the gear's defaults. A channel with no source or
+   * stand keeps following the defaults. `{L}` in a name is the label.
    */
-  inputs?: Channel[];
+  inputs?: ChannelSpec[];
 };
 
 export type Plot = {
   band: string;
   stage: { w: number; d: number };
   items: PlotItem[];
+  /** Whose mics fill in the input list. Shure when missing. */
+  mics?: MicBrand;
 };
 
 export type InputRow = {
@@ -35,33 +48,40 @@ export type InputRow = {
   itemId: number;
   /** This channel's place in its piece's list, for edits. */
   idx: number;
+  use?: InputUse;
   name: string;
   source: string;
   stand: string;
 };
 
 /** A piece's channels as the band has them: their edits, or the gear's defaults. */
-export function channelsOf(item: Pick<PlotItem, "type" | "custom" | "inputs">): Channel[] {
+export function channelsOf(item: Pick<PlotItem, "type" | "custom" | "inputs">): ChannelSpec[] {
   return item.inputs ?? defOf(item)?.inputs ?? [];
 }
 
+const specKey = (c: ChannelSpec) => JSON.stringify([c.name, c.use ?? null, c.source ?? null, c.stand ?? null]);
+
 /** True when the edits match the defaults, so they don't need keeping. */
-export function sameAsDefault(item: Pick<PlotItem, "type" | "custom">, chans: Channel[]): boolean {
+export function sameAsDefault(item: Pick<PlotItem, "type" | "custom">, chans: ChannelSpec[]): boolean {
   const def = defOf(item)?.inputs ?? [];
-  return (
-    def.length === chans.length &&
-    def.every((d, i) => d.name === chans[i].name && d.source === chans[i].source && d.stand === chans[i].stand)
-  );
+  return def.length === chans.length && def.every((d, i) => specKey(d) === specKey(chans[i]));
 }
 
 /** Keeps edited channels to sane sizes; anything else is dropped. */
-export function cleanChannels(value: unknown): Channel[] | undefined {
+export function cleanChannels(value: unknown): ChannelSpec[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const txt = (v: unknown) => (typeof v === "string" ? v.slice(0, MAX_CHANNEL_TEXT) : "");
   return value
     .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
     .slice(0, MAX_CHANNELS_PER_PIECE)
-    .map((c) => ({ name: txt(c.name), source: txt(c.source), stand: txt(c.stand) }));
+    .map((c) => {
+      const out: ChannelSpec = { name: txt(c.name) };
+      if (isInputUse(c.use)) out.use = c.use;
+      // channels from before uses existed had no use; give them a blank rather than nothing
+      if (typeof c.source === "string" || !out.use) out.source = txt(c.source);
+      if (typeof c.stand === "string" || !out.use) out.stand = txt(c.stand);
+      return out;
+    });
 }
 
 export const STAGE_PRESETS = [
@@ -84,7 +104,7 @@ export function nextLabel(items: Pick<PlotItem, "type" | "label" | "custom">[], 
   return `${def.base} ${n}`;
 }
 
-export function computeInputs(items: PlotItem[]): InputRow[] {
+export function computeInputs(items: PlotItem[], mics: MicBrand = DEFAULT_MIC_BRAND): InputRow[] {
   const known = items.filter((i) => defOf(i));
   const order = known.slice().sort((a, b) => {
     const da = defOf(a)!,
@@ -93,11 +113,13 @@ export function computeInputs(items: PlotItem[]): InputRow[] {
   });
   const rows: InputRow[] = [];
   for (const it of order) {
-    for (const [idx, inp] of channelsOf(it).entries()) {
+    for (const [idx, spec] of channelsOf(it).entries()) {
+      const inp = resolveChannel(spec, mics);
       rows.push({
         ch: rows.length + 1,
         itemId: it.id,
         idx,
+        ...(inp.use ? { use: inp.use } : {}),
         name: inp.name.replace("{L}", it.label),
         source: inp.source,
         stand: inp.stand,
@@ -112,7 +134,7 @@ export const powerOf = (items: PlotItem[]) => items.filter((i) => defOf(i)?.powe
 
 /** Tab-separated, so it pastes cleanly into a spreadsheet or an email. */
 export function inputListText(plot: Plot): string {
-  const rows = computeInputs(plot.items);
+  const rows = computeInputs(plot.items, plot.mics);
   let t = `${plot.band || "Band"} · Stage Plot (${plot.stage.w} × ${plot.stage.d} ft)\n\nCH\tSOURCE\tMIC/DI\tSTAND\n`;
   t += rows.map((r) => `${r.ch}\t${r.name}\t${r.source}\t${r.stand}`).join("\n");
   const mons = monitorsOf(plot.items);
@@ -184,5 +206,10 @@ export function parsePlot(value: unknown): Plot | null {
       ...(inputs ? { inputs } : {}),
     });
   }
-  return { band: typeof v.band === "string" ? v.band : "", stage, items };
+  return {
+    band: typeof v.band === "string" ? v.band : "",
+    stage,
+    items,
+    ...(isMicBrand(v.mics) && v.mics !== DEFAULT_MIC_BRAND ? { mics: v.mics } : {}),
+  };
 }
