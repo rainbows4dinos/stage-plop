@@ -761,7 +761,12 @@ export function StagePlop() {
             </div>
           </div>
         </div>
-        <InputList items={plot.items} selectedId={selectedId} />
+        <InputList
+          items={plot.items}
+          selectedId={selectedId}
+          onInputs={(id, inputs) => engineRef.current?.setInputs(id, inputs)}
+          onSelect={(id) => engineRef.current?.select(id)}
+        />
       </aside>
 
       <div className={`toast${toast ? " show" : ""}`} role="status" aria-live="polite">

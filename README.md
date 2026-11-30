@@ -15,7 +15,7 @@ Stage plots that don't suck. Plop gear on a stage, move it around, and the input
 - **Plot view** (default) for arranging: straight overhead, drag to move, drag the magenta dot to rotate (15° steps), alignment guides, a 6 in snap grid, arrow keys to nudge.
 - **3D view** for looking: drag the floor to orbit, or step between four preset angles.
 - **Selected gear** gets a small bar to rename it, rotate it 45° either way, duplicate it, delete it, flip a kit for a left-handed drummer, or edit a custom piece. ✕ (or Esc) deselects.
-- **The input list builds itself:** inputs, monitor mixes and power drops come from what's on the stage, in engineer order (drums, bass, guitar, keys, vocals). **Copy Input List** copies them as tab-separated text, ready for a spreadsheet.
+- **The input list builds itself:** inputs, monitor mixes and power drops come from what's on the stage, in engineer order (drums, bass, guitar, keys, vocals). Every piece starts with sensible mics and stands; click any source, mic or stand to change it, remove channels you don't need, or add one to the selected piece. **Copy Input List** copies it as tab-separated text, ready for a spreadsheet.
 - **Generic pieces** in every category (Guitar Combo 1x12, Head on 4x10 Cab, Synth on a Table, Laptop on a Stand, Percussion Table, Instrument Mic…) for gear that isn't listed by name.
 - **Custom pieces** for anything else: name it, pick a shape, enter the size (in or cm) and inputs. Custom pieces save with the plot and their inputs land in the input list.
 - **Your Rig:** everything you've plopped, custom pieces included, sits at the top of Add Gear, newest first.
@@ -85,7 +85,8 @@ Gear lives in `src/data/gear/`, one JSON file per category. Adding a piece is on
 - **`label`** is what the piece is called on stage. With `"numbered": true` it becomes "Guitar 1", "Guitar 2" and so on.
 - **`aliases`** are other names people search for, in lowercase.
 - **`shape.kind`** picks the 3D model: `kit`, `riser`, `combo`, `stack`, `board`, `keys`, `table`, `mic`, `wedge` or `box`. Each needs its own size fields; `src/lib/gear-schema.ts` lists them.
-- **`inputs`** is a preset (`none`, `mic`, `di`, `stereo-di`, `di+mic`, `vocal`) or a list of `{ "name", "source", "stand" }`. `{L}` in a name becomes the piece's label.
+- **`inputs`** is a preset (`none`, `mic`, `di`, `stereo-di`, `di+mic`, `vocal`) or a list of `{ "name", "use" }`. `{L}` in a name becomes the piece's label.
+- **Gear never picks mics.** A channel's `use` says what it's for (`kick-in`, `kick-out`, `snare`, `hat`, `tom`, `overhead`, `amp`, `bass-amp`, `vocal`, `di`), and `src/lib/input-defaults.ts` gives each use a starting mic and stand. Bands change them on the input list.
 - Flags: `handed` (kits that can be flipped for a lefty), `riser`, `monitor`, `power`.
 
 A new category file also needs adding to `GEAR_FILES` in `src/lib/gear.ts`.

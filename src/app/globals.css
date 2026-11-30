@@ -716,6 +716,78 @@
   .data-table tr.hl td {
     background: color-mix(in srgb, var(--plate-magenta) 18%, var(--paper-50));
   }
+  /* Editable input list: cells read as plain text until you point at them. */
+  .data-table-edit td {
+    padding: 2px;
+  }
+  .data-table-edit td.ch {
+    padding-right: 6px;
+  }
+  .data-table .cell {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 4px;
+    border-radius: 0;
+  }
+  /* suggestions still show while typing; the arrow just takes room */
+  .data-table .cell::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
+  .data-table .cell:hover {
+    border-color: var(--ground-300);
+  }
+  .data-table .cell:focus {
+    outline: none;
+    border-color: var(--ink-900);
+    background: var(--paper-50);
+  }
+  .data-table-edit .col-mic {
+    width: 27%;
+  }
+  .data-table-edit .col-stand {
+    width: 26%;
+  }
+  .data-table .cell-stand {
+    font-size: 12px;
+    color: var(--ink-600);
+  }
+  .data-table .cell-di:not(:focus) {
+    width: calc(2ch + 10px);
+    background: var(--plate-cyan);
+    border-color: var(--plate-cyan);
+  }
+  .data-table .row-x {
+    width: 28px;
+    padding: 0;
+  }
+  .data-table .cell-x {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-600);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .data-table tr:hover .cell-x,
+  .data-table tr:focus-within .cell-x,
+  .data-table .cell-x:focus-visible {
+    opacity: 1;
+  }
+  .data-table .cell-x:hover {
+    color: var(--ink-900);
+  }
+  @media (pointer: coarse) {
+    .data-table .cell-x {
+      opacity: 1;
+    }
+  }
 
   .toast {
     position: fixed;

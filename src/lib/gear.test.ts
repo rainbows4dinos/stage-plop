@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GEAR, GEAR_FILES } from "./gear.ts";
-import { duplicateIds, validateGearFile, type GearFileJson } from "./gear-schema.ts";
+import { GEAR, GEAR_FILES, customDef } from "./gear.ts";
+import { duplicateIds, validateCustom, validateGearFile, type CustomGear, type GearFileJson } from "./gear-schema.ts";
 
 test("every gear file is valid", () => {
   const errors = Object.entries(GEAR_FILES).flatMap(([file, raw]) => validateGearFile(raw, file));
@@ -51,4 +51,27 @@ test("presets expand to input rows", () => {
     ["{L} DI", "{L} Mic"],
   );
   assert.equal(GEAR.wedge.inputs.length, 0);
+});
+
+test("gear files say what a channel is for, not which mic", () => {
+  assert.match(
+    check({ ...good, inputs: [{ name: "Gtr", source: "SM57", stand: "Short Boom" }] }).join(),
+    /use instead/,
+  );
+  assert.match(check({ ...good, inputs: [{ name: "Gtr", use: "tuba" }] }).join(), /use must be one of/);
+  assert.deepEqual(check({ ...good, inputs: [{ name: "Gtr", use: "amp" }] }), []);
+  // mics and stands come from the defaults
+  assert.deepEqual(GEAR.kit4.inputs[0], { name: "Kick In", source: "Beta 91A", stand: "None" });
+  assert.deepEqual(GEAR.svt.inputs[1], { name: "{L} Mic", source: "RE20", stand: "Short Boom" });
+});
+
+test("older custom pieces keep the mic and stand they named", () => {
+  const legacy = {
+    name: "Theremin",
+    cat: "Keys",
+    shape: { kind: "box", w: 24, d: 12, h: 36, color: "ink" },
+    inputs: [{ name: "Theremin", source: "e906", stand: "Short Boom" }],
+  };
+  assert.deepEqual(validateCustom(legacy), []);
+  assert.deepEqual(customDef(legacy as CustomGear).inputs, [{ name: "Theremin", source: "e906", stand: "Short Boom" }]);
 });

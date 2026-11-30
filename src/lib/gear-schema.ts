@@ -4,25 +4,44 @@
 export type GearCategory = "Drums" | "Guitar" | "Bass" | "Pedalboards" | "Keys" | "Vocals & Monitors";
 export const CATEGORIES: GearCategory[] = ["Drums", "Guitar", "Bass", "Pedalboards", "Keys", "Vocals & Monitors"];
 
-/** One channel on the input list. `{L}` is replaced with the piece's label. */
-export type InputSpec = { name: string; source: string; stand: string };
+import { INPUT_USES, isInputUse, type Channel, type InputUse } from "./input-defaults.ts";
+
+/**
+ * One channel a piece needs, by what it's for. The mic and stand come from
+ * INPUT_USES and can be changed per plot on the input list. `{L}` in a name
+ * is replaced with the piece's label.
+ */
+export type InputSpec = { name: string; use: InputUse };
+
+/** Older custom pieces named their own mic and stand. Still read, never written. */
+type LegacyInputSpec = Channel;
 
 /** Shorthand for the common input setups, so most entries don't list channels. */
 export const INPUT_PRESETS = {
   none: [],
-  mic: [{ name: "{L}", source: "SM57", stand: "Short Boom" }],
-  di: [{ name: "{L}", source: "DI", stand: "None" }],
+  mic: [{ name: "{L}", use: "amp" }],
+  di: [{ name: "{L}", use: "di" }],
   "stereo-di": [
-    { name: "{L} L", source: "DI", stand: "None" },
-    { name: "{L} R", source: "DI", stand: "None" },
+    { name: "{L} L", use: "di" },
+    { name: "{L} R", use: "di" },
   ],
   "di+mic": [
-    { name: "{L} DI", source: "DI", stand: "None" },
-    { name: "{L} Mic", source: "RE20", stand: "Short Boom" },
+    { name: "{L} DI", use: "di" },
+    { name: "{L} Mic", use: "bass-amp" },
   ],
-  vocal: [{ name: "{L}", source: "SM58", stand: "Tall Boom" }],
+  vocal: [{ name: "{L}", use: "vocal" }],
 } satisfies Record<string, InputSpec[]>;
 export type InputPreset = keyof typeof INPUT_PRESETS;
+
+/** The channels a piece starts with on a plot. */
+export function channelsFor(inputs: InputPreset | (InputSpec | LegacyInputSpec)[]): Channel[] {
+  const list: (InputSpec | LegacyInputSpec)[] = typeof inputs === "string" ? INPUT_PRESETS[inputs] : inputs;
+  return list.map((i) =>
+    "use" in i
+      ? { name: i.name, source: INPUT_USES[i.use].source, stand: INPUT_USES[i.use].stand }
+      : { name: i.name, source: i.source, stand: i.stand },
+  );
+}
 
 /** Shapes as written in JSON. Every number is inches. */
 export type ShapeJson =
@@ -83,7 +102,8 @@ const isStr = (v: unknown): v is string => typeof v === "string" && v.trim().len
 const isSize = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 600;
 
 /** Returns a list of problems, each prefixed with where it is. Empty means valid. */
-export function validateGearFile(raw: unknown, file: string): string[] {
+/** `legacyOk` lets older custom pieces keep the mic and stand they named. */
+export function validateGearFile(raw: unknown, file: string, legacyOk = false): string[] {
   const errors: string[] = [];
   const at = (where: string, msg: string) => errors.push(`${file}${where ? ` › ${where}` : ""}: ${msg}`);
   if (!raw || typeof raw !== "object") return [`${file}: not an object`];
@@ -124,8 +144,14 @@ export function validateGearFile(raw: unknown, file: string): string[] {
     } else if (Array.isArray(e.inputs)) {
       e.inputs.forEach((inp: unknown, j) => {
         const r = (inp ?? {}) as Record<string, unknown>;
-        if (!isStr(r.name) || !isStr(r.source) || !isStr(r.stand))
-          at(where, `inputs[${j}] needs name, source and stand`);
+        if (!isStr(r.name)) at(where, `inputs[${j}] needs a name`);
+        else if (legacyOk && r.use === undefined && isStr(r.source) && isStr(r.stand)) return;
+        else if (r.source !== undefined || r.stand !== undefined)
+          at(
+            where,
+            `inputs[${j}]: gear doesn't pick mics or stands; give a use instead (${Object.keys(INPUT_USES).join(", ")})`,
+          );
+        else if (!isInputUse(r.use)) at(where, `inputs[${j}].use must be one of ${Object.keys(INPUT_USES).join(", ")}`);
       });
     } else {
       at(where, "inputs must be a preset name or a list");
@@ -153,7 +179,7 @@ export type CustomGear = {
   name: string;
   cat: GearCategory;
   shape: ShapeJson;
-  inputs: InputPreset | InputSpec[];
+  inputs: InputPreset | (InputSpec | LegacyInputSpec)[];
 };
 
 /** Shapes a custom piece can use, in the order the form offers them. */
@@ -170,6 +196,7 @@ export function validateCustom(raw: unknown): string[] {
       gear: [{ id: "custom", name: c.name, note: "Custom", label: c.name, shape: c.shape, inputs: c.inputs }],
     },
     "custom piece",
+    true,
   );
   if (typeof c.name === "string" && c.name.length > 60) errors.push("custom piece: name is longer than 60 characters");
   const kind = (c.shape as { kind?: string } | undefined)?.kind;

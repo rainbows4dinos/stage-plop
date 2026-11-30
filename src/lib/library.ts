@@ -3,7 +3,7 @@
 // account (#11) without changing shape.
 import { GEAR, defOf, type CustomGear } from "./gear.ts";
 import { validateCustom } from "./gear-schema.ts";
-import { clampStage, nextLabel, type PlotItem } from "./plot.ts";
+import { clampStage, cleanChannels, nextLabel, type PlotItem } from "./plot.ts";
 
 /** One piece in Your Rig: a catalog id, or a custom piece. */
 export type RigEntry = { type: string; custom?: CustomGear };
@@ -104,6 +104,7 @@ export function parseSetups(value: unknown): Setup[] {
         i.type === "custom" && validateCustom(i.custom).length === 0 ? (i.custom as CustomGear) : undefined;
       const def = i.type === "custom" ? (custom ? defOf({ type: "custom", custom }) : undefined) : GEAR[i.type];
       if (!def) return [];
+      const inputs = cleanChannels(i.inputs);
       return [
         {
           type: i.type,
@@ -113,6 +114,7 @@ export function parseSetups(value: unknown): Setup[] {
           rot: Number(i.rot) || 0,
           ...(i.lefty === true && def.handed ? { lefty: true } : {}),
           ...(custom ? { custom } : {}),
+          ...(inputs ? { inputs } : {}),
         },
       ];
     });

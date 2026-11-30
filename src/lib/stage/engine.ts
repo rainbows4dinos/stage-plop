@@ -228,7 +228,7 @@ export class StageEngine {
   }
 
   items(): PlotItem[] {
-    return this.pieces.map(({ id, type, label, x, z, rot, lefty, custom }) => ({
+    return this.pieces.map(({ id, type, label, x, z, rot, lefty, custom, inputs }) => ({
       id,
       type,
       label,
@@ -237,6 +237,7 @@ export class StageEngine {
       rot,
       ...(lefty ? { lefty: true } : {}),
       ...(custom ? { custom } : {}),
+      ...(inputs ? { inputs } : {}),
     }));
   }
 
@@ -330,6 +331,7 @@ export class StageEngine {
       rot: s.rot,
       lefty: s.lefty,
       custom: s.custom,
+      inputs: s.inputs,
       label: nextLabel(this.items(), s.def),
     });
     this.startDrop(p);
@@ -351,7 +353,17 @@ export class StageEngine {
     if (!p || p.type !== "custom" || !defOf({ type: "custom", custom })) return;
     // a label that was just the old name follows the new one
     const label = p.label === p.custom?.name ? custom.name : p.label;
-    this.rebuild(id, { custom, label });
+    // new inputs on the piece start the input list over for it
+    const sameInputs = JSON.stringify(p.custom?.inputs) === JSON.stringify(custom.inputs);
+    this.rebuild(id, { custom, label, ...(sameInputs ? {} : { inputs: undefined }) });
+  }
+
+  /** Replace a piece's channels on the input list, or go back to its defaults with undefined. */
+  setInputs(id: number, inputs: PlotItem["inputs"]) {
+    const p = this.pieces.find((q) => q.id === id);
+    if (!p) return;
+    p.inputs = inputs;
+    this.changed();
   }
 
   /** Swap a piece's model in place, keeping its id, spot and place in the list. */
@@ -363,8 +375,8 @@ export class StageEngine {
     this.scene.remove(old.holder);
     old.labelEl.remove();
     this.pieces.splice(idx, 1);
-    const { type, label, x, z, rot, lefty, custom } = old;
-    const p = this.makePiece(type, { id, label, x, z, rot, lefty, custom, ...patch });
+    const { type, label, x, z, rot, lefty, custom, inputs } = old;
+    const p = this.makePiece(type, { id, label, x, z, rot, lefty, custom, inputs, ...patch });
     // keep its place in the list (input order breaks ties by position)
     this.pieces.pop();
     this.pieces.splice(idx, 0, p);
@@ -584,6 +596,7 @@ export class StageEngine {
       rot: data.rot ?? 0,
       lefty: !!data.lefty && !!def.handed,
       custom: type === "custom" ? data.custom : undefined,
+      inputs: data.inputs,
       def,
       holder,
       inner,
